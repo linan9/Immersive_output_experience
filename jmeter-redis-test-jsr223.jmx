@@ -1,0 +1,625 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.5">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Redis Performance Test Plan (JSR223)" enabled="true">
+      <stringProp name="TestPlan.comments">Redis performance testing with JMeter using Jedis library and JSR223 InfluxDB listener</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+        <collectionProp name="Arguments.arguments">
+          <elementProp name="REDIS_HOST" elementType="Argument">
+            <stringProp name="Argument.name">REDIS_HOST</stringProp>
+            <stringProp name="Argument.value">localhost</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="REDIS_PORT" elementType="Argument">
+            <stringProp name="Argument.name">REDIS_PORT</stringProp>
+            <stringProp name="Argument.value">6379</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="THREADS" elementType="Argument">
+            <stringProp name="Argument.name">THREADS</stringProp>
+            <stringProp name="Argument.value">10</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="LOOPS" elementType="Argument">
+            <stringProp name="Argument.name">LOOPS</stringProp>
+            <stringProp name="Argument.value">100</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="DURATION" elementType="Argument">
+            <stringProp name="Argument.name">DURATION</stringProp>
+            <stringProp name="Argument.value">300</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="INFLUXDB_URL" elementType="Argument">
+            <stringProp name="Argument.name">INFLUXDB_URL</stringProp>
+            <stringProp name="Argument.value">http://localhost:8086</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="INFLUXDB_TOKEN" elementType="Argument">
+            <stringProp name="Argument.name">INFLUXDB_TOKEN</stringProp>
+            <stringProp name="Argument.value">jmeter-token-12345</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="INFLUXDB_ORG" elementType="Argument">
+            <stringProp name="Argument.name">INFLUXDB_ORG</stringProp>
+            <stringProp name="Argument.value">jmeter-org</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="INFLUXDB_BUCKET" elementType="Argument">
+            <stringProp name="Argument.name">INFLUXDB_BUCKET</stringProp>
+            <stringProp name="Argument.value">jmeter-metrics</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+        </collectionProp>
+      </elementProp>
+      <stringProp name="TestPlan.user_define_classpath"></stringProp>
+    </TestPlan>
+    <hashTree>
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp Thread Group" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration"></stringProp>
+        <stringProp name="ThreadGroup.delay"></stringProp>
+      </SetupThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Initialize Test" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="script">// 测试初始化
+log.info(&quot;Starting Redis performance test...&quot;);
+log.info(&quot;Redis Host: &quot; + vars.get(&quot;REDIS_HOST&quot;));
+log.info(&quot;Redis Port: &quot; + vars.get(&quot;REDIS_PORT&quot;));
+log.info(&quot;InfluxDB URL: &quot; + vars.get(&quot;INFLUXDB_URL&quot;));
+
+SampleResult.setSuccessful(true);
+SampleResult.setResponseCode(&quot;200&quot;);
+SampleResult.setResponseMessage(&quot;Test initialized successfully&quot;);
+</stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Redis Test Thread Group" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">${LOOPS}</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${THREADS}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">10</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${DURATION}</stringProp>
+        <stringProp name="ThreadGroup.delay"></stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Setup Redis Connection Pool" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+import redis.clients.jedis.JedisPoolConfig;
+
+// 每个线程初始化一个Redis连接池
+String redisHost = vars.get(&quot;REDIS_HOST&quot;);
+int redisPort = Integer.parseInt(vars.get(&quot;REDIS_PORT&quot;));
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+
+if (vars.getObject(poolKey) == null) {
+    JedisPoolConfig poolConfig = new JedisPoolConfig();
+    poolConfig.setMaxTotal(10);
+    poolConfig.setMaxIdle(5);
+    poolConfig.setMinIdle(1);
+    poolConfig.setTestOnBorrow(true);
+    poolConfig.setTestOnReturn(true);
+    
+    JedisPool jedisPool = new JedisPool(poolConfig, redisHost, redisPort, 5000);
+    vars.putObject(poolKey, jedisPool);
+    log.info(&quot;Redis connection pool initialized for thread: &quot; + ctx.getThreadNum());
+}
+</stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+        </JSR223PreProcessor>
+        <hashTree/>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Redis SET Operation" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+          <boolProp name="TransactionController.trackAtSample">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Execute SET" enabled="true">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+JedisPool jedisPool = vars.getObject(poolKey);
+
+if (jedisPool == null) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseMessage(&quot;Redis connection pool not initialized&quot;);
+    return;
+}
+
+try (Jedis jedis = jedisPool.getResource()) {
+    String key = &quot;test:key:&quot; + ctx.getThreadNum() + &quot;:&quot; + vars.getIteration();
+    String value = &quot;value_&quot; + System.currentTimeMillis();
+    
+    SampleResult.sampleStart();
+    String result = jedis.set(key, value);
+    SampleResult.sampleEnd();
+    
+    SampleResult.setSuccessful(&quot;OK&quot;.equals(result));
+    SampleResult.setResponseCode(&quot;OK&quot;.equals(result) ? &quot;200&quot; : &quot;500&quot;);
+    SampleResult.setResponseMessage(result != null ? result : &quot;NULL&quot;);
+    SampleResult.setResponseData(&quot;SET &quot; + key + &quot; = &quot; + value, &quot;UTF-8&quot;);
+    SampleResult.setDataType(SampleResult.TEXT);
+    
+    // 将采样器信息存储到变量中，供监听器使用
+    vars.putObject(&quot;lastSampleResult&quot;, [
+        label: SampleResult.getSampleLabel(),
+        startTime: SampleResult.getStartTime(),
+        endTime: SampleResult.getEndTime(),
+        elapsed: SampleResult.getTime(),
+        latency: SampleResult.getLatency(),
+        connectTime: SampleResult.getConnectTime(),
+        successful: SampleResult.isSuccessful(),
+        responseCode: SampleResult.getResponseCode(),
+        responseMessage: SampleResult.getResponseMessage(),
+        threadName: ctx.getThread().getThreadName(),
+        threadNum: ctx.getThreadNum()
+    ]);
+} catch (Exception e) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseCode(&quot;500&quot;);
+    SampleResult.setResponseMessage(&quot;Error: &quot; + e.getMessage());
+    log.error(&quot;Redis SET operation failed&quot;, e);
+}
+</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Redis GET Operation" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+          <boolProp name="TransactionController.trackAtSample">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Execute GET" enabled="true">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+JedisPool jedisPool = vars.getObject(poolKey);
+
+if (jedisPool == null) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseMessage(&quot;Redis connection pool not initialized&quot;);
+    return;
+}
+
+try (Jedis jedis = jedisPool.getResource()) {
+    String key = &quot;test:key:&quot; + ctx.getThreadNum() + &quot;:&quot; + vars.getIteration();
+    
+    SampleResult.sampleStart();
+    String result = jedis.get(key);
+    SampleResult.sampleEnd();
+    
+    SampleResult.setSuccessful(result != null);
+    SampleResult.setResponseCode(result != null ? &quot;200&quot; : &quot;404&quot;);
+    SampleResult.setResponseMessage(result != null ? &quot;Found&quot; : &quot;Not Found&quot;);
+    SampleResult.setResponseData(&quot;GET &quot; + key + &quot; = &quot; + (result != null ? result : &quot;NULL&quot;), &quot;UTF-8&quot;);
+    SampleResult.setDataType(SampleResult.TEXT);
+    
+    // 将采样器信息存储到变量中，供监听器使用
+    vars.putObject(&quot;lastSampleResult&quot;, [
+        label: SampleResult.getSampleLabel(),
+        startTime: SampleResult.getStartTime(),
+        endTime: SampleResult.getEndTime(),
+        elapsed: SampleResult.getTime(),
+        latency: SampleResult.getLatency(),
+        connectTime: SampleResult.getConnectTime(),
+        successful: SampleResult.isSuccessful(),
+        responseCode: SampleResult.getResponseCode(),
+        responseMessage: SampleResult.getResponseMessage(),
+        threadName: ctx.getThread().getThreadName(),
+        threadNum: ctx.getThreadNum()
+    ]);
+} catch (Exception e) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseCode(&quot;500&quot;);
+    SampleResult.setResponseMessage(&quot;Error: &quot; + e.getMessage());
+    log.error(&quot;Redis GET operation failed&quot;, e);
+}
+</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Redis INCR Operation" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+          <boolProp name="TransactionController.trackAtSample">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Execute INCR" enabled="true">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+JedisPool jedisPool = vars.getObject(poolKey);
+
+if (jedisPool == null) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseMessage(&quot;Redis connection pool not initialized&quot;);
+    return;
+}
+
+try (Jedis jedis = jedisPool.getResource()) {
+    String key = &quot;test:counter:&quot; + ctx.getThreadNum();
+    
+    SampleResult.sampleStart();
+    Long result = jedis.incr(key);
+    SampleResult.sampleEnd();
+    
+    SampleResult.setSuccessful(result != null);
+    SampleResult.setResponseCode(&quot;200&quot;);
+    SampleResult.setResponseMessage(&quot;Counter value: &quot; + result);
+    SampleResult.setResponseData(&quot;INCR &quot; + key + &quot; = &quot; + result, &quot;UTF-8&quot;);
+    SampleResult.setDataType(SampleResult.TEXT);
+    
+    // 将采样器信息存储到变量中，供监听器使用
+    vars.putObject(&quot;lastSampleResult&quot;, [
+        label: SampleResult.getSampleLabel(),
+        startTime: SampleResult.getStartTime(),
+        endTime: SampleResult.getEndTime(),
+        elapsed: SampleResult.getTime(),
+        latency: SampleResult.getLatency(),
+        connectTime: SampleResult.getConnectTime(),
+        successful: SampleResult.isSuccessful(),
+        responseCode: SampleResult.getResponseCode(),
+        responseMessage: SampleResult.getResponseMessage(),
+        threadName: ctx.getThread().getThreadName(),
+        threadNum: ctx.getThreadNum()
+    ]);
+} catch (Exception e) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseCode(&quot;500&quot;);
+    SampleResult.setResponseMessage(&quot;Error: &quot; + e.getMessage());
+    log.error(&quot;Redis INCR operation failed&quot;, e);
+}
+</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Redis LPUSH Operation" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+          <boolProp name="TransactionController.trackAtSample">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Execute LPUSH" enabled="true">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+JedisPool jedisPool = vars.getObject(poolKey);
+
+if (jedisPool == null) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseMessage(&quot;Redis connection pool not initialized&quot;);
+    return;
+}
+
+try (Jedis jedis = jedisPool.getResource()) {
+    String key = &quot;test:list:&quot; + ctx.getThreadNum();
+    String value = &quot;item_&quot; + System.currentTimeMillis();
+    
+    SampleResult.sampleStart();
+    Long result = jedis.lpush(key, value);
+    SampleResult.sampleEnd();
+    
+    SampleResult.setSuccessful(result != null);
+    SampleResult.setResponseCode(&quot;200&quot;);
+    SampleResult.setResponseMessage(&quot;List length: &quot; + result);
+    SampleResult.setResponseData(&quot;LPUSH &quot; + key + &quot; = &quot; + value, &quot;UTF-8&quot;);
+    SampleResult.setDataType(SampleResult.TEXT);
+    
+    // 将采样器信息存储到变量中，供监听器使用
+    vars.putObject(&quot;lastSampleResult&quot;, [
+        label: SampleResult.getSampleLabel(),
+        startTime: SampleResult.getStartTime(),
+        endTime: SampleResult.getEndTime(),
+        elapsed: SampleResult.getTime(),
+        latency: SampleResult.getLatency(),
+        connectTime: SampleResult.getConnectTime(),
+        successful: SampleResult.isSuccessful(),
+        responseCode: SampleResult.getResponseCode(),
+        responseMessage: SampleResult.getResponseMessage(),
+        threadName: ctx.getThread().getThreadName(),
+        threadNum: ctx.getThreadNum()
+    ]);
+} catch (Exception e) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseCode(&quot;500&quot;);
+    SampleResult.setResponseMessage(&quot;Error: &quot; + e.getMessage());
+    log.error(&quot;Redis LPUSH operation failed&quot;, e);
+}
+</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="Redis LRANGE Operation" enabled="true">
+          <boolProp name="TransactionController.includeTimers">false</boolProp>
+          <boolProp name="TransactionController.trackAtSample">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Execute LRANGE" enabled="true">
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="script">import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+import java.util.List;
+
+String poolKey = &quot;jedisPool_&quot; + ctx.getThreadNum();
+JedisPool jedisPool = vars.getObject(poolKey);
+
+if (jedisPool == null) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseMessage(&quot;Redis connection pool not initialized&quot;);
+    return;
+}
+
+try (Jedis jedis = jedisPool.getResource()) {
+    String key = &quot;test:list:&quot; + ctx.getThreadNum();
+    
+    SampleResult.sampleStart();
+    List&lt;String&gt; result = jedis.lrange(key, 0, 10);
+    SampleResult.sampleEnd();
+    
+    SampleResult.setSuccessful(result != null);
+    SampleResult.setResponseCode(&quot;200&quot;);
+    SampleResult.setResponseMessage(&quot;Items found: &quot; + (result != null ? result.size() : 0));
+    SampleResult.setResponseData(&quot;LRANGE &quot; + key + &quot; 0 10 = &quot; + (result != null ? result.toString() : &quot;NULL&quot;), &quot;UTF-8&quot;);
+    SampleResult.setDataType(SampleResult.TEXT);
+    
+    // 将采样器信息存储到变量中，供监听器使用
+    vars.putObject(&quot;lastSampleResult&quot;, [
+        label: SampleResult.getSampleLabel(),
+        startTime: SampleResult.getStartTime(),
+        endTime: SampleResult.getEndTime(),
+        elapsed: SampleResult.getTime(),
+        latency: SampleResult.getLatency(),
+        connectTime: SampleResult.getConnectTime(),
+        successful: SampleResult.isSuccessful(),
+        responseCode: SampleResult.getResponseCode(),
+        responseMessage: SampleResult.getResponseMessage(),
+        threadName: ctx.getThread().getThreadName(),
+        threadNum: ctx.getThreadNum()
+    ]);
+} catch (Exception e) {
+    SampleResult.setSuccessful(false);
+    SampleResult.setResponseCode(&quot;500&quot;);
+    SampleResult.setResponseMessage(&quot;Error: &quot; + e.getMessage());
+    log.error(&quot;Redis LRANGE operation failed&quot;, e);
+}
+</stringProp>
+            <stringProp name="scriptLanguage">groovy</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Send Metrics to InfluxDB" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="script">import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+// 获取上一个采样器的结果
+def lastSample = vars.getObject(&quot;lastSampleResult&quot;);
+if (lastSample == null) {
+    return;
+}
+
+// 获取InfluxDB配置
+String influxdbUrl = vars.get(&quot;INFLUXDB_URL&quot;);
+String influxdbToken = vars.get(&quot;INFLUXDB_TOKEN&quot;);
+String influxdbOrg = vars.get(&quot;INFLUXDB_ORG&quot;);
+String influxdbBucket = vars.get(&quot;INFLUXDB_BUCKET&quot;);
+
+// 构建InfluxDB写入URL
+String writeUrl = influxdbUrl + &quot;/api/v2/write?org=&quot; + influxdbOrg + &quot;&amp;bucket=&quot; + influxdbBucket + &quot;&amp;precision=ms&quot;;
+
+// 构建Line Protocol数据
+// 格式: measurement,tag1=value1,tag2=value2 field1=value1,field2=value2 timestamp
+String measurement = &quot;jmeter&quot;;
+String application = &quot;redis-performance-test&quot;;
+String transaction = lastSample.label;
+String responseCode = lastSample.responseCode;
+boolean success = lastSample.successful;
+
+// 计算时间戳（毫秒）
+long timestamp = lastSample.startTime;
+
+// 构建标签
+String tags = &quot;application=&quot; + application + 
+              &quot;,transaction=&quot; + transaction.replaceAll(&quot; &quot;, &quot;_&quot;) + 
+              &quot;,responseCode=&quot; + responseCode + 
+              &quot;,success=&quot; + success;
+
+// 构建字段
+String fields = &quot;count=1i&quot; +
+                &quot;,elapsed=&quot; + lastSample.elapsed + &quot;i&quot; +
+                &quot;,latency=&quot; + lastSample.latency + &quot;i&quot; +
+                &quot;,connectTime=&quot; + lastSample.connectTime + &quot;i&quot; +
+                &quot;,error=&quot; + (success ? &quot;0i&quot; : &quot;1i&quot;);
+
+// 完整的Line Protocol
+String lineProtocol = measurement + &quot;,&quot; + tags + &quot; &quot; + fields + &quot; &quot; + timestamp;
+
+try {
+    // 创建HTTP连接
+    URL url = new URL(writeUrl);
+    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+    
+    // 设置请求方法和头
+    connection.setRequestMethod(&quot;POST&quot;);
+    connection.setRequestProperty(&quot;Authorization&quot;, &quot;Token &quot; + influxdbToken);
+    connection.setRequestProperty(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;);
+    connection.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;);
+    connection.setDoOutput(true);
+    connection.setConnectTimeout(5000);
+    connection.setReadTimeout(5000);
+    
+    // 发送数据
+    try (OutputStream os = connection.getOutputStream()) {
+        byte[] input = lineProtocol.getBytes(StandardCharsets.UTF_8);
+        os.write(input, 0, input.length);
+    }
+    
+    // 获取响应
+    int responseCode = connection.getResponseCode();
+    if (responseCode != 204) {
+        log.warn(&quot;InfluxDB write returned code: &quot; + responseCode);
+        // 读取错误响应
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(connection.getErrorStream(), StandardCharsets.UTF_8))) {
+            StringBuilder response = new StringBuilder();
+            String responseLine;
+            while ((responseLine = br.readLine()) != null) {
+                response.append(responseLine.trim());
+            }
+            log.warn(&quot;InfluxDB error response: &quot; + response.toString());
+        }
+    }
+    
+    connection.disconnect();
+} catch (Exception e) {
+    // 记录错误但不影响测试
+    log.error(&quot;Failed to send metrics to InfluxDB: &quot; + e.getMessage());
+}
+</stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+        </JSR223PostProcessor>
+        <hashTree/>
+        <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="Constant Timer" enabled="true">
+          <stringProp name="ConstantTimer.delay">100</stringProp>
+        </ConstantTimer>
+        <hashTree/>
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <responseCode>false</responseCode>
+              <responseMessage>false</responseMessage>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <responseCode>false</responseCode>
+              <responseMessage>false</responseMessage>
+              <threadCounts>true</threadCounts>
+              <idleTime>true</idleTime>
+              <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+      <tearDownThreadGroup guiclass="TearDownThreadGroupGui" testclass="tearDownThreadGroup" testname="tearDown Thread Group" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration"></stringProp>
+        <stringProp name="ThreadGroup.delay"></stringProp>
+      </tearDownThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Cleanup Resources" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="script">import redis.clients.jedis.JedisPool;
+
+// 清理所有Redis连接池
+// 注意：由于连接池是按线程存储的，这里无法直接访问所有线程的连接池
+// 连接池会在JMeter测试结束时自动关闭
+
+log.info(&quot;Redis performance test completed.&quot;);
+
+SampleResult.setSuccessful(true);
+SampleResult.setResponseCode(&quot;200&quot;);
+SampleResult.setResponseMessage(&quot;Test cleanup completed&quot;);
+</stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
